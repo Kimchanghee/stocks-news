@@ -4,6 +4,7 @@ import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
+import { fontOptions, hasFonts } from './og-fonts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'public', 'og');
@@ -77,7 +78,12 @@ async function main() {
     jobs.push({ file: `forms/${g.slug}.png`, kicker: 'Form explainer', title: g.title, stamp: g.form || '', meta: 'Sourced to SEC.gov · stockmarketnews.online' });
   }
   for (const j of jobs) {
-    const png = new Resvg(svg(j), { fitTo: { mode: 'width', value: 1200 }, font: { loadSystemFonts: true, defaultFontFamily: 'Georgia' } }).render().asPng();
+    const font = fontOptions({ defaultFontFamily: 'Georgia' });
+    if (!hasFonts(font)) {
+      console.warn('[og] no font files found; keeping the existing images');
+      return;
+    }
+    const png = new Resvg(svg(j), { fitTo: { mode: 'width', value: 1200 }, font }).render().asPng();
     await writeFile(path.join(OUT, j.file), png);
   }
   console.log(`[og] ${jobs.length} images`);
