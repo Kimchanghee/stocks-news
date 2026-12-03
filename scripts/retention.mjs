@@ -24,7 +24,10 @@ export function mergeCompany(previous, fetched) {
   if (!previous) return clone(fetched);
   if (previous.cik !== fetched.cik || previous.ticker !== fetched.ticker) reject('Selected CIK/ticker migration requires review');
   // Do not falsely describe a renamed/delisted ticker as freshly confirmed by EDGAR.
-  if (!Array.isArray(fetched.tickers) || previous.tickers.some(t => !fetched.tickers.includes(t))) reject('Selected ticker no longer confirmed; identity migration requires review');
+  // Only the selected primary ticker is the identity anchor: a secondary preferred/alias listing
+  // that disappears from EDGAR's roster (for example PLDGP next to PLD) is recorded, not fatal,
+  // because the company identity itself is still confirmed. The retained ticker list is kept as is.
+  if (!Array.isArray(fetched.tickers) || !fetched.tickers.includes(previous.ticker)) reject('Selected ticker no longer confirmed; identity migration requires review');
   const byAcc = new Map();
   for (const f of fetched.filings) {
     if (!f.acc || byAcc.has(f.acc)) reject('Duplicate/empty fetched accession');
