@@ -4,7 +4,7 @@ description: "A smaller reporting company has a public float below $250 million,
 h1: "Which companies qualify as smaller reporting companies?"
 question: "What is a smaller reporting company under SEC rules?"
 answer: "A smaller reporting company is an SEC registrant that meets a public float test or a revenue test: public float below $250 million, or prior-year revenue below $100 million with a float under $700 million or none. The SEC set these limits in Release No. 33-10513, effective 2018-09-10, as shown on its release page checked 2026-12-05."
-data_asof: "2026-12-03"
+data_asof: "2026-12-05"
 published: "2026-12-05"
 updated: "2026-12-05"
 order: 100
@@ -21,6 +21,8 @@ sources:
     url: "https://www.sec.gov/rule-release/34-88365"
   - title: "SEC, press release 2020-58 on the accelerated filer amendments"
     url: "https://www.sec.gov/newsroom/press-releases/2020-58"
+  - title: "eCFR, 17 CFR 240.12b-2 Definitions (accelerated filer and large accelerated filer)"
+    url: "https://www.ecfr.gov/current/title-17/section-240.12b-2"
   - title: "SEC, EDGAR Application Programming Interfaces (data.sec.gov)"
     url: "https://www.sec.gov/search-filings/edgar-application-programming-interfaces"
 faq:
@@ -41,7 +43,7 @@ related: ["/guides/accelerated-filer-status/", "/guides/how-to-read-a-10-k/", "/
 - **Revenue test:** Prior-year annual revenue below $100 million also qualifies, if public float is below $700 million or there is no public float ([SEC, Release No. 33-10513](https://www.sec.gov/rule-release/33-10513), checked 2026-12-05).
 - **Effective date:** The current definition took effect on 2018-09-10 ([SEC, Release No. 33-10513](https://www.sec.gov/rule-release/33-10513)).
 - **Earlier rule:** Release No. 33-8876, "Smaller Reporting Company Regulatory Relief and Simplification," was issued 2007-12-19 and took effect 2008-02-04 ([SEC, Release No. 33-8876](https://www.sec.gov/rule-release/33-8876), checked 2026-12-05).
-- **Watchlist record:** NVIDIA Corp's filer category is "Large accelerated filer" as of 2026-12-03 in Filings Docket data taken from the [SEC EDGAR submissions API](https://www.sec.gov/search-filings/edgar-application-programming-interfaces).
+- **Watchlist record:** All 100 companies the Filings Docket tracks carry the filer category "Large accelerated filer" in its 2026-12-03 snapshot of the [SEC EDGAR submissions API](https://www.sec.gov/search-filings/edgar-application-programming-interfaces); none is labeled a smaller reporting company.
 
 <figure class="nw-chart"><img src="/images/guides/smaller-reporting-company-definition-who-qualifies.svg" width="720" height="420" alt="Smaller reporting company threshold limits, before and from the 2018 amendments" loading="lazy" decoding="async" style="width:100%;max-width:720px;height:auto"><figcaption>Source: SEC, Release No. 33-10513; SEC small entity compliance guide on the amendments, 2026-12-05</figcaption></figure>
 
@@ -116,9 +118,13 @@ The SEC staff guide states the limits the 2018 amendments replaced: a public flo
 
 Smaller reporting company status is separate from the accelerated filer categories. The SEC release page states that qualifying as a smaller reporting company no longer automatically makes a registrant a non-accelerated filer. A later rule, [SEC Release No. 34-88365](https://www.sec.gov/rule-release/34-88365), effective 2020-04-27, excludes from the accelerated and large accelerated filer definitions an issuer that is eligible to be a smaller reporting company and had annual revenue below $100 million in its most recent audited fiscal year. Per the [SEC's 2020 announcement](https://www.sec.gov/newsroom/press-releases/2020-58), such a company no longer needs a separate auditor attestation of its internal control over financial reporting, though its financial statements are still audited. A smaller reporting company with revenue of $100 million or more and a public float of $75 million or more can still be an accelerated filer. For how the large accelerated and accelerated categories work, read the [accelerated filer guide](/guides/accelerated-filer-status/).
 
-## How does the definition reach companies on the watchlist?
+## Do any companies on the watchlist qualify?
 
-The definition reaches a company through its own public float and revenue, not through its industry. The Filings Docket tracks 100 U.S. public companies. One example is NVIDIA Corp (ticker NVDA, CIK 0001045810), whose SIC code is 3674, "Semiconductors & Related Devices," and whose filer category is "Large accelerated filer" as of 2026-12-03 in the SEC EDGAR data. The snapshot records a category but no public float, so it does not show whether NVIDIA meets either test. Any company on the [companies page](/companies/) would be read the same way, using its own public float and revenue from its SEC filings.
+No company on the watchlist is shown as a smaller reporting company. The Filings Docket tracks 100 large U.S. public companies, and in its SEC EDGAR snapshot of 2026-12-03 all 100 carry the filer category "Large accelerated filer", with no smaller reporting company label.
+
+Under [Exchange Act Rule 12b-2](https://www.ecfr.gov/current/title-17/section-240.12b-2), an issuer becomes a large accelerated filer once its public float is $700 million or more on the last business day of its second fiscal quarter, and the rule leaves out issuers that can use the smaller reporting company revenue test. A float of that size is at or above both float limits in the definition: the $250 million public float test and the $700 million ceiling of the revenue test.
+
+The limits therefore matter for smaller listed companies outside the watchlist. Each company states its own status on the cover page of its 10-K and 10-Q; the [accelerated filer guide](/guides/accelerated-filer-status/) explains how those check boxes read, and the [companies page](/companies/) shows the filer category of every watchlist company.
 
 ## Where can you check the figures?
 
