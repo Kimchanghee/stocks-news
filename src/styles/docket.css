@@ -210,3 +210,12 @@ table.ledger tr:target, table.ledger tr.is-today { background: var(--marker); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @media print { .nav, .ad-slot, .footer, .filter { display: none; } body { background: #fff; } }
+
+/* theme-20261205 — "cool docket": steel-gray paper, signal orange stamps, heavy grotesque headlines over the mono body.
+   Distinct from sibling data sites (beige paper + serif headline look retired). */
+:root {
+  --paper: #f2f4f6; --paper-2: #e4e8ec; --ink: #0f1419; --ink-2: #39424c; --ink-3: #56606b;
+  --hair: #c2c9d1; --stamp: #c2410c; --stamp-bg: #fff0e6; --marker: #fde68a; --link: #0a4f9e;
+}
+h1, h2, .caption h1 { font-family: 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif; font-weight: 800; letter-spacing: -.025em; }
+.ad-slot { border: 1px dashed var(--hair); padding: .4rem; background: #fff; }
