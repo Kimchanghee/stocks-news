@@ -17,6 +17,10 @@ sources:
     url: "https://www.sec.gov/rule-release/33-10107"
   - title: "SEC, Amendments to the Smaller Reporting Company Definition (small entity compliance guide)"
     url: "https://www.sec.gov/resources-small-businesses/small-business-compliance-guides/amendments-smaller-reporting-company-definition"
+  - title: "SEC, Accelerated Filer and Large Accelerated Filer Definitions (Release No. 34-88365)"
+    url: "https://www.sec.gov/rule-release/34-88365"
+  - title: "SEC, press release 2020-58 on the accelerated filer amendments"
+    url: "https://www.sec.gov/newsroom/press-releases/2020-58"
   - title: "SEC, EDGAR Application Programming Interfaces (data.sec.gov)"
     url: "https://www.sec.gov/search-filings/edgar-application-programming-interfaces"
 faq:
@@ -86,7 +90,9 @@ The guide is a summary prepared by SEC staff, and only the rule itself is defini
 
 ## How long does SRC status last after a company qualifies?
 
-According to the SEC staff guide, a company keeps smaller reporting company status until its figures fall below lower thresholds set at 80% of the initial ones. The guide's example is a public float under $200 million, which equals 80% of $250 million (0.8 × $250 million = $200 million). The same method applies to the revenue and float tests, so a company near the edge of a threshold can keep its status for a period after the initial test would have been failed.
+According to the SEC staff guide, a company that qualifies stays a smaller reporting company until an annual determination shows it exceeds the initial thresholds. The public float for that test is measured on the last business day of the second fiscal quarter.
+
+The guide sets a stricter route back in. Once a company finds it does not qualify, it stays out until it falls below re-entry thresholds set at 80% of the initial ones. On the public float test, that means a public float under $200 million (0.8 × $250 million). On the revenue route, the re-entry limits are a public float under $560 million (0.8 × $700 million) or annual revenue under $80 million (0.8 × $100 million), for whichever limit the company exceeded.
 
 ## How do you read the 2018 change from the earlier limits?
 
@@ -108,7 +114,7 @@ The SEC staff guide states the limits the 2018 amendments replaced: a public flo
 
 ## How does smaller reporting company status relate to filer categories?
 
-Smaller reporting company status is separate from the accelerated filer categories. The SEC release page states that qualifying as a smaller reporting company no longer automatically makes a registrant a non-accelerated filer. The SEC staff guide adds that a smaller reporting company with $75 million or more of public float remains subject to accelerated filer requirements, including auditor attestation under Section 404(b). For how the large accelerated and accelerated categories work, read the [accelerated filer guide](/guides/accelerated-filer-status/).
+Smaller reporting company status is separate from the accelerated filer categories. The SEC release page states that qualifying as a smaller reporting company no longer automatically makes a registrant a non-accelerated filer. A later rule, [SEC Release No. 34-88365](https://www.sec.gov/rule-release/34-88365), effective 2020-04-27, excludes from the accelerated and large accelerated filer definitions an issuer that is eligible to be a smaller reporting company and had annual revenue below $100 million in its most recent audited fiscal year. Per the [SEC's 2020 announcement](https://www.sec.gov/newsroom/press-releases/2020-58), such a company no longer needs a separate auditor attestation of its internal control over financial reporting, though its financial statements are still audited. A smaller reporting company with revenue of $100 million or more and a public float of $75 million or more can still be an accelerated filer. For how the large accelerated and accelerated categories work, read the [accelerated filer guide](/guides/accelerated-filer-status/).
 
 ## How does the definition reach companies on the watchlist?
 
