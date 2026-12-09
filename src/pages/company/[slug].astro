@@ -3,7 +3,8 @@ import Base from '../../layouts/Base.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import LagChart from '../../components/LagChart.astro';
 import { site } from '../../site.config';
-import { companies, asOf, isStale, staleDays, nameOf, companyPath, upcoming } from '../../lib/data';
+import { companies, asOf, isStale, staleDays, nameOf, companyPath, upcoming, isIndexable, monthlyCounts, lastOwnFiling, INDEX_WINDOW_DAYS } from '../../lib/data';
+import WatchButton from '../../components/WatchButton.astro';
 import {
   type Company, fmtDate, fmtShort, projectNextReport, filerStatus, deadlineDays, diffDays, addDays, formMeaning, plainEnglish,
   filingDocUrl, filingIndexUrl, edgarCompanyUrl, slugTicker, EIGHT_K_ITEMS, stampLabel, plural, formGroup,
@@ -65,8 +66,18 @@ const description = buildDescription([
 const path = companyPath(c);
 const crumbs = [{ name: 'Docket', path: '/' }, { name: 'Companies', path: '/companies/' }, { name: `${name} (${c.ticker})`, path }];
 const subUrl = `https://data.sec.gov/submissions/CIK${c.cik}.json`;
+const indexable = isIndexable(c);
+const lastOwn = lastOwnFiling(c);
+const months = monthlyCounts(c, 12);
+const maxM = Math.max(1, ...months.map((m) => m.own + m.insider));
+const ownTotal = months.reduce((n, m) => n + m.own, 0);
+const insTotal = months.reduce((n, m) => n + m.insider, 0);
+const busiest = [...months].sort((a, b) => b.own - a.own)[0];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monLabel = (ym: string) => `${MON[Number(ym.slice(5)) - 1]} ${ym.slice(0, 4)}`;
+const monShort = (ym: string) => `${MON[Number(ym.slice(5)) - 1]} ’${ym.slice(2, 4)}`;
 ---
-<Base title={title} description={description} path={path} ogImage={`/og/company/${slugTicker(c.ticker)}.png`} crumbs={crumbs} modified={asOf} jsonLd={[
+<Base title={title} description={description} path={path} ogImage={`/og/company/${slugTicker(c.ticker)}.png`} crumbs={crumbs} modified={asOf} robots={indexable ? undefined : 'noindex, follow'} jsonLd={[
   { '@type': 'Dataset', name: `${name} SEC filing record`, description: answer, url: new URL(path, site.url).href, dateModified: asOf,
     creator: { '@id': `${site.url}/#org` }, isBasedOn: subUrl, isAccessibleForFree: true,
     about: { '@type': 'Corporation', name: c.name, tickerSymbol: c.ticker, identifier: `CIK ${c.cik}` } },
@@ -74,8 +85,11 @@ const subUrl = `https://data.sec.gov/submissions/CIK${c.cik}.json`;
   <section class="caption">
     <div class="caption__kicker">In re: {c.name} · CIK {c.cik}</div>
     <h1>{h1}</h1>
-    <div class="caption__meta">{c.ticker}{c.exchanges.length ? ` · ${c.exchanges.join(', ')}` : ''}<br />Snapshot <time datetime={asOf}>{fmtDate(asOf)}</time></div>
+    <div class="caption__meta">{c.ticker}{c.exchanges.length ? ` · ${c.exchanges.join(', ')}` : ''}<br />Snapshot <time datetime={asOf}>{fmtDate(asOf)}</time><br /><WatchButton ticker={c.ticker} /></div>
   </section>
+  {!indexable && (
+    <p class="notice"><strong>Quiet record</strong> — {name} has made no filing of its own (8-K, 10-Q, 10-K, proxy or offering) in the {INDEX_WINDOW_DAYS} days to {fmtDate(asOf)}{lastOwn ? `; its last was a ${lastOwn.form} on ${fmtDate(lastOwn.filed)}` : ''}. The record stays available but is kept out of search results until it files again.</p>
+  )}
 
   {(isStale || c.stale) && (
     <p class="notice notice--stale"><strong>Stale record</strong> — {c.stale ? `EDGAR could not be reached for ${name} on the last refresh; this is the last good record, fetched ${c.fetchedAt.slice(0, 10)}.` : `snapshot is ${staleDays} days old.`} Check <a href={edgarCompanyUrl(c.cik)}>EDGAR</a> for newer filings.</p>
@@ -97,6 +111,20 @@ const subUrl = `https://data.sec.gov/submissions/CIK${c.cik}.json`;
           {periodicRows.length > 1 && <LagChart rows={periodicRows} deadline10q={deadlineDays('10-Q', status)} deadline10k={deadlineDays('10-K', status)} label={`${name}: days from period end to 10-Q/10-K filing`} />}
         </>
       )}
+
+
+      <h2 style="font-size:var(--t-lg);margin:2rem 0 .3rem">Filing timeline: last 12 months</h2>
+      <p style="margin:.2rem 0;font-size:var(--t-sm)">{name} made {plural(ownTotal, 'filing')} of its own (8-K, 10-Q, 10-K, proxy, offering and other company forms), and {plural(insTotal, 'insider or major-holder form')} (Forms 3/4/5/144, Schedules 13D/13G) were filed about it from {monLabel(months[0].ym)} to {monLabel(months[11].ym)}{busiest.own > 0 ? `; the busiest month was ${monLabel(busiest.ym)} with ${plural(busiest.own, 'company filing')}` : ''}.</p>
+      <div class="bars" role="img" aria-label={`Filings per month by ${name}: ` + months.map((m) => `${monLabel(m.ym)} ${m.own} company, ${m.insider} insider or holder`).join('; ')}>
+        {months.map((m) => (
+          <div class="bars__col" title={`${monLabel(m.ym)}: ${m.own} company filings, ${m.insider} insider or holder forms`}>
+            <div class="bars__own" style={`height:${(m.own / maxM) * 100}%`}></div>
+            <div class="bars__ins" style={`height:${(m.insider / maxM) * 100}%`}></div>
+          </div>
+        ))}
+      </div>
+      <div class="bars__lbl" aria-hidden="true">{months.map((m) => <span>{monShort(m.ym)}</span>)}</div>
+      <p class="legend"><i style="background:var(--stamp)"></i>company filings<i style="background:var(--hair)"></i>insider / holder forms · tallest bar = {maxM}</p>
 
       <h2 style="font-size:var(--t-lg);margin:2.2rem 0 .5rem">Recent filings by {name}</h2>
       {recent.length === 0 ? <p class="empty">No non-insider filings in the snapshot window.</p> : (

@@ -1,0 +1,164 @@
+---
+import Base from '../layouts/Base.astro';
+import WatchButton from '../components/WatchButton.astro';
+import { site } from '../site.config';
+import { companies, asOf, companyPath, nameOf, snapshot, isStale, staleDays } from '../lib/data';
+import { fmtDate, fmtShort, addDays, plural, plainEnglish, stampLabel, formGroup, filingDocUrl, projectNextReport, slugTicker } from '../lib/sec';
+import { pickLength, buildDescription } from '../lib/seo';
+
+const WINDOW = 30;
+const from = addDays(asOf, -(WINDOW - 1));
+const byNewest = (a: { filed: string; accepted: string }, b: { filed: string; accepted: string }) =>
+  a.filed < b.filed ? 1 : a.filed > b.filed ? -1 : a.accepted < b.accepted ? 1 : -1;
+const rows = [...companies].sort((a, b) => (a.ticker < b.ticker ? -1 : 1)).map((c) => {
+  const own = c.filings.filter((f) => formGroup(f.form) !== 'insider').sort(byNewest);
+  const recent = own.filter((f) => f.filed >= from && f.filed <= asOf).slice(0, 3);
+  const insider = c.filings.filter((f) => formGroup(f.form) === 'insider' && f.filed >= from && f.filed <= asOf).length;
+  return { c, recent, last: own[0], insider, next: projectNextReport(c, asOf) };
+});
+const active = rows.filter((r) => r.recent.length > 0).length;
+const answer = `Pick tickers from the ${companies.length} companies on this docket and this page keeps only their filings: the latest 8-K, 10-Q, 10-K, proxy and ownership filings from the past ${WINDOW} days, insider-form counts and the next expected 10-Q or 10-K window. In the ${WINDOW} days to ${fmtDate(asOf)}, ${plural(active, 'company', 'companies')} on the list filed at least one such report.`;
+const title = pickLength(['My Tickers: SEC Filings Board for Your Watchlist', 'My Tickers: A Personal SEC Filings Board and Watchlist'], 50, 60);
+const description = buildDescription([
+  'Build a personal SEC filings board: star tickers and see their latest 8-K, 10-Q, 10-K and proxy filings, insider counts and next due dates.',
+  'Saved in your browser.',
+  'No login needed.',
+]);
+const crumbs = [{ name: 'Docket', path: '/' }, { name: 'My tickers', path: '/watchlist/' }];
+---
+<Base title={title} description={description} path="/watchlist/" ogImage="/og/site.png" crumbs={crumbs} modified={asOf} jsonLd={[
+  { '@type': 'Dataset', name: 'Latest SEC filings per company, 30-day window', description: answer, url: `${site.url}/watchlist/`, dateModified: asOf,
+    temporalCoverage: `${from}/${asOf}`, creator: { '@id': `${site.url}/#org` }, isBasedOn: snapshot.sourceUrl, isAccessibleForFree: true },
+]}>
+  <section class="caption">
+    <div class="caption__kicker">My tickers · filings {fmtShort(from)} – {fmtDate(asOf)}</div>
+    <h1>What did my companies file with the SEC lately?</h1>
+    <div class="caption__meta">Saved in this browser only<br />Source: SEC EDGAR</div>
+    <p class="caption__lede" data-answer>{answer}</p>
+  </section>
+  {isStale && <p class="notice notice--stale"><strong>Stale snapshot</strong> — filings retrieved {staleDays} days before this build.</p>}
+
+  <form class="wl-add" id="wl-form" autocomplete="off">
+    <label class="search" style="margin:0"><span>Add a ticker</span>
+      <input id="wl-input" list="wl-tickers" placeholder="e.g. AAPL" maxlength="8" aria-describedby="wl-status" />
+    </label>
+    <button type="submit">Add</button>
+    <a class="btn btn--ghost" id="wl-ics" href="/calendar.ics" download>Due dates (.ics)</a>
+    <datalist id="wl-tickers">{rows.map((r) => <option value={r.c.ticker}>{nameOf(r.c)}</option>)}</datalist>
+  </form>
+  <ul class="wl-chips" id="wl-chips" aria-label="Saved tickers"></ul>
+  <p id="wl-status" role="status" aria-live="polite" class="muted" style="font-size:var(--t-sm)">No tickers saved yet: showing all {companies.length} companies. Star any row or type a ticker above.</p>
+  <label style="display:inline-flex;align-items:center;gap:.4rem;min-height:44px;font-size:var(--t-sm);cursor:pointer" id="wl-all-wrap" hidden><input type="checkbox" id="wl-all" style="width:1.05rem;height:1.05rem;accent-color:var(--stamp)" /> Show all {companies.length} companies</label>
+
+  <div class="table-scroll">
+    <table class="ledger stack" id="wl">
+      <caption>Company filings (not insider forms) dated {fmtDate(from)}–{fmtDate(asOf)}, newest three per company · SEC EDGAR, retrieved {fmtDate(asOf)}. Next-report windows are projections; see <a href="/calendar/">due dates</a>.</caption>
+      <thead><tr><th scope="col" style="width:7.5rem">Ticker</th><th scope="col">Latest filings</th><th scope="col" style="width:7rem" class="num">Insider forms</th><th scope="col" style="width:9rem" class="num">Next report</th></tr></thead>
+      <tbody>
+        {rows.map(({ c, recent, last, insider, next }) => (
+          <tr class="wl-row" data-ticker={c.ticker} data-name={nameOf(c)} data-form={next?.form ?? ''} data-due={next?.due ?? ''} data-ws={next?.windowStart ?? ''} data-we={next?.windowEnd ?? ''}>
+            <td><div class="wl-co"><WatchButton ticker={c.ticker} compact /> <span><a href={companyPath(c)} class="mono"><strong>{c.ticker}</strong></a><br /><span class="muted" style="font-size:var(--t-xs)">{nameOf(c)}</span></span></div></td>
+            <td data-label="Latest filings">
+              {recent.length === 0 ? (
+                <span class="muted">None in {WINDOW} days{last ? `; last: ${last.form}, ${fmtShort(last.filed)} ${last.filed.slice(0, 4)}` : ''}</span>
+              ) : (
+                <ul class="wl-filings">
+                  {recent.map((f) => (
+                    <li><span class={formGroup(f.form) === 'ownership' ? 'stamp stamp--quiet' : 'stamp'} title={f.form}>{stampLabel(f.form)}</span><time datetime={f.filed} class="num" style="font-size:var(--t-xs)">{fmtShort(f.filed)}</time> — <a href={filingDocUrl(c.cik, f.acc, f.doc)} rel="noopener">{plainEnglish(f)}</a></li>
+                  ))}
+                </ul>
+              )}
+            </td>
+            <td data-label="Insider forms" class="num">{insider}</td>
+            <td data-label="Next report" class="num">{next ? <>{next.form}<br />{fmtShort(next.windowStart)}{next.windowEnd !== next.windowStart && `–${fmtShort(next.windowEnd)}`}</> : '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose" style="margin:1.5rem 0 2.5rem">
+    <h2>How this board works</h2>
+    <p>Your tickers are stored with <code>localStorage</code> in this browser. Nothing is sent to us, there is no account, and clearing site data removes the list. Up to 40 tickers can be saved. The same stars appear on the <a href="/">daily docket</a> and on each company page, and the docket's "Only my tickers" box filters the week's filings to your list.</p>
+    <p>Filings come from the SEC's <a href="https://www.sec.gov/search-filings/edgar-application-programming-interfaces">EDGAR submissions API</a> and are refreshed once a day. "Insider forms" counts Forms 3, 4, 5 and 144 filed about the company in the same {WINDOW} days; <a href="/forms/form-4/">what Form 4 means</a>. The calendar file lists each company's SEC deadline for its next 10-Q or 10-K and the window when it has usually filed; the download button gives your tickers only once you have saved some.</p>
+  </div>
+
+  <script>
+    import { getWatch, setWatch, paintButtons } from '../lib/watch';
+    const form = document.getElementById('wl-form') as HTMLFormElement | null;
+    const input = document.getElementById('wl-input') as HTMLInputElement | null;
+    const chips = document.getElementById('wl-chips');
+    const status = document.getElementById('wl-status');
+    const allBox = document.getElementById('wl-all') as HTMLInputElement | null;
+    const allWrap = document.getElementById('wl-all-wrap');
+    const ics = document.getElementById('wl-ics') as HTMLAnchorElement | null;
+    const rows = [...document.querySelectorAll<HTMLTableRowElement>('#wl tbody tr')];
+    const known = new Set(rows.map((r) => r.dataset.ticker ?? ''));
+    let blobUrl = '';
+
+    function icsFor(list: HTMLTableRowElement[]): string {
+      const esc = (s: string) => s.replace(/[\\,;]/g, (m) => '\\' + m);
+      const d = (s: string) => s.replace(/-/g, '');
+      const next = (s: string) => { const t = new Date(s + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10).replace(/-/g, ''); };
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+      const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//stockmarketnews.online//My tickers//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:My tickers - SEC due dates'];
+      for (const r of list) {
+        const { ticker = '', name = '', form = '', due = '', ws = '', we = '' } = r.dataset;
+        if (!form || !due) continue;
+        out.push('BEGIN:VEVENT', `UID:${ticker}-${form}-${due}-due@stockmarketnews.online`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d(due)}`, `DTEND;VALUE=DATE:${next(due)}`,
+          `SUMMARY:${esc(`${ticker} ${form} SEC deadline`)}`, `DESCRIPTION:${esc(`${name}: SEC filing deadline for the next ${form}. Usual filing window ${ws} to ${we} (projection from past filings).`)}`,
+          `URL:https://stockmarketnews.online/company/${ticker.toLowerCase().replace(/[^a-z0-9]+/g, '-')}/`, 'END:VEVENT');
+      }
+      out.push('END:VCALENDAR');
+      return out.join('\r\n') + '\r\n';
+    }
+
+    function render() {
+      const mine = getWatch().filter((t) => known.has(t));
+      const showAll = !!allBox?.checked || mine.length === 0;
+      let shown = 0;
+      for (const r of rows) {
+        const on = showAll || mine.includes(r.dataset.ticker ?? '');
+        r.hidden = !on; if (on) shown++;
+      }
+      if (allWrap) allWrap.hidden = mine.length === 0;
+      if (chips) {
+        chips.innerHTML = '';
+        for (const t of mine) {
+          const li = document.createElement('li');
+          const b = document.createElement('button');
+          b.type = 'button'; b.dataset.remove = t; b.textContent = `${t} ×`; b.setAttribute('aria-label', `Remove ${t}`);
+          li.append(b); chips.append(li);
+        }
+      }
+      if (status) status.textContent = mine.length === 0
+        ? `No tickers saved yet: showing all ${rows.length} companies. Star any row or type a ticker above.`
+        : `${mine.length} saved ${mine.length === 1 ? 'ticker' : 'tickers'}${showAll ? `; showing all ${rows.length} companies` : ''}.`;
+      if (ics) {
+        if (blobUrl) URL.revokeObjectURL(blobUrl);
+        if (mine.length) {
+          blobUrl = URL.createObjectURL(new Blob([icsFor(rows.filter((r) => mine.includes(r.dataset.ticker ?? '')))], { type: 'text/calendar' }));
+          ics.href = blobUrl; ics.download = 'my-tickers-sec-due-dates.ics'; ics.textContent = `My due dates (.ics, ${mine.length})`;
+        } else { blobUrl = ''; ics.href = '/calendar.ics'; ics.download = 'sec-due-dates.ics'; ics.textContent = 'Due dates (.ics)'; }
+      }
+      paintButtons();
+    }
+    form?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const t = (input?.value ?? '').trim().toUpperCase();
+      if (!t) return;
+      if (!known.has(t)) { if (status) status.textContent = `${t} is not one of the ${rows.length} companies on this docket.`; return; }
+      setWatch([...getWatch(), t]);
+      if (input) input.value = '';
+      const w = window as unknown as { gtag?: (...a: unknown[]) => void };
+      w.gtag?.('event', 'tool_used', { tool: 'watchlist', value: 'add_typed' });
+    });
+    chips?.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest?.('button[data-remove]') as HTMLButtonElement | null;
+      if (b) setWatch(getWatch().filter((x) => x !== b.dataset.remove));
+    });
+    allBox?.addEventListener('change', render);
+    document.addEventListener('watch:change', render);
+    render();
+  </script>
+</Base>

@@ -1,0 +1,18 @@
+---
+// Star toggle for the browser-only watchlist. Works without JS as a plain link to /watchlist/.
+interface Props { ticker: string; compact?: boolean }
+const { ticker, compact = false } = Astro.props;
+---
+<button type="button" class:list={['watch-btn', { 'watch-btn--compact': compact }]} data-watch={ticker} aria-pressed="false" title={`Add ${ticker} to my tickers`}>
+  <span aria-hidden="true" class="watch-btn__star">☆</span><span data-watch-label class={compact ? 'sr-only' : ''}>Add to my tickers</span><span class="sr-only"> {ticker}</span>
+</button>
+<script>
+  import { toggleWatch, paintButtons } from '../lib/watch';
+  paintButtons();
+  document.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement | null)?.closest?.('button[data-watch]') as HTMLButtonElement | null;
+    if (!b) return;
+    toggleWatch(b.dataset.watch ?? '');
+  });
+  document.addEventListener('watch:change', () => paintButtons());
+</script>

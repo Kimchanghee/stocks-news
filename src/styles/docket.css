@@ -288,3 +288,55 @@ figure.nw-chart { margin: 1.6rem 0; }
 figure.nw-chart img { display: block; width: 100%; height: auto; border-radius: 2px; }
 figure.nw-chart figcaption { margin-top: .45rem; font: 500 .8rem/1.5 var(--sans, system-ui, sans-serif); color: var(--ink-3, #5d6069); }
 @media (max-width: 640px) { figure.nw-chart { margin: 1.1rem 0; } }
+
+/* ===== Watchlist, "what changed", filing timeline (2026-12-09) ===== */
+.watch-btn { display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; padding: .25rem .7rem; border: 1.5px solid var(--ink);
+  background: #fff; color: var(--ink); font: 600 var(--t-xs)/1.2 var(--mono); letter-spacing: .04em; text-transform: uppercase; cursor: pointer; border-radius: 0; }
+.watch-btn:hover { background: var(--paper-2); }
+.watch-btn[aria-pressed='true'] { background: var(--marker); border-color: var(--stamp); }
+.watch-btn--compact { min-height: 36px; min-width: 36px; padding: .15rem .45rem; justify-content: center; }
+.changed { border: 2px solid var(--rule); background: #fff; padding: .9rem 1rem 1rem; margin: 1.25rem 0 .25rem; }
+.changed h2 { font: 800 var(--t-md)/1.2 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif; margin: 0 0 .35rem; }
+.changed__counts { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; margin: .4rem 0 .8rem; padding: 0; }
+.changed__counts li { font: 500 var(--t-xs)/1.4 var(--mono); border: 1px solid var(--hair); padding: .2rem .5rem; background: var(--paper); }
+.changed__counts a { color: var(--ink); text-decoration: none; }
+.changed__counts a:hover { text-decoration: underline; }
+.changed__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.changed__list li { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); gap: .1rem .8rem; padding: .5rem 0; border-bottom: 1px solid var(--hair); font-size: var(--t-sm); align-items: baseline; }
+.changed__list .co { font-weight: 650; }
+.changed__list .co a { color: var(--ink); }
+.mywatch { border: 1px dashed var(--ink-3); padding: .75rem 1rem; margin: 1rem 0; background: var(--paper); }
+.mywatch h2 { font: 600 var(--t-xs)/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; margin: 0 0 .4rem; }
+.mywatch ul { list-style: none; margin: 0; padding: 0; }
+.mywatch li { padding: .3rem 0; border-bottom: 1px solid var(--hair); font-size: var(--t-sm); }
+.wl-add { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin: 1rem 0; }
+.wl-add input { font: 400 var(--t-base)/1.2 var(--mono); min-height: 44px; padding: .4rem .6rem; border: 1px solid var(--ink); background: #fffdf7; color: var(--ink); width: min(14rem, 100%); border-radius: 0; text-transform: uppercase; }
+.wl-add button, .btn { min-height: 44px; padding: .35rem .9rem; border: 1.5px solid var(--ink); background: var(--ink); color: #fff; font: 600 var(--t-xs)/1.2 var(--mono); letter-spacing: .05em; text-transform: uppercase; cursor: pointer; border-radius: 0; text-decoration: none; display: inline-flex; align-items: center; }
+.btn--ghost { background: #fff; color: var(--ink); }
+.wl-chips { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; margin: .5rem 0 1rem; }
+.wl-chips button { min-height: 36px; padding: .2rem .55rem; border: 1px solid var(--stamp); background: var(--stamp-bg); color: var(--stamp); font: 600 var(--t-xs)/1 var(--mono); cursor: pointer; border-radius: 0; }
+.wl-row[hidden] { display: none; }
+.wl-filings { list-style: none; margin: 0; padding: 0; }
+.wl-filings li { padding: .15rem 0; }
+.wl-filings .stamp { min-width: 0; font-size: .72rem; margin-right: .35rem; }
+.bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; align-items: end; height: 120px; border-bottom: 1px solid var(--rule); margin: .75rem 0 .2rem; }
+.bars__col { display: flex; flex-direction: column-reverse; height: 100%; justify-content: flex-start; }
+.bars__own { background: var(--stamp); }
+.bars__ins { background: var(--hair); }
+.bars__lbl { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; font: 400 .66rem/1.3 var(--mono); color: var(--ink-3); text-align: center; }
+.legend { font: 400 var(--t-xs)/1.5 var(--mono); color: var(--ink-3); margin: .3rem 0 0; }
+.legend i { display: inline-block; width: .8em; height: .8em; vertical-align: -.05em; margin: 0 .3em 0 .8em; }
+.weeks { list-style: none; margin: 0 0 1.5rem; padding: 0; border-top: 2px solid var(--rule); }
+.weeks > li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: .2rem 1rem; padding: .6rem 0; border-bottom: 1px solid var(--hair); font-size: var(--t-sm); }
+.weeks .wk { font: 600 var(--t-xs)/1.5 var(--mono); text-transform: uppercase; letter-spacing: .05em; }
+.weeks .tk { display: inline-block; margin: 0 .55rem .15rem 0; }
+@media (max-width: 640px) {
+  .changed__list li { grid-template-columns: 1fr; }
+  .weeks > li { grid-template-columns: 1fr; }
+  .bars__lbl span:nth-child(even) { visibility: hidden; }
+}
+.wl-co { display: flex; gap: .5rem; align-items: flex-start; text-align: left; }
+@media (max-width: 640px) {
+  #wl td[data-label="Latest filings"] { display: block; text-align: left; }
+  #wl td[data-label="Latest filings"]::before { display: block; margin-bottom: .15rem; }
+}

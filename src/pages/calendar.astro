@@ -2,7 +2,8 @@
 import Base from '../layouts/Base.astro';
 import { site } from '../site.config';
 import { upcoming, asOf, companyPath, nameOf, isStale, staleDays } from '../lib/data';
-import { fmtDate, fmtShort, slugTicker, plural, startsWithinDays } from '../lib/sec';
+import { fmtDate, fmtShort, slugTicker, plural, startsWithinDays, addDays, toMs } from '../lib/sec';
+import WatchButton from '../components/WatchButton.astro';
 import { pickLength, buildDescription } from '../lib/seo';
 
 const rows = upcoming();
@@ -19,6 +20,16 @@ const description = buildDescription([
   'Updated from EDGAR.',
 ]);
 const crumbs = [{ name: 'Docket', path: '/' }, { name: 'Due dates', path: '/calendar/' }];
+// Week view: expected filing dates in the next six weeks, grouped by Monday-starting week.
+const monday = (d: string) => addDays(d, -((new Date(toMs(d)).getUTCDay() + 6) % 7));
+const horizon = addDays(asOf, 41);
+const weekMap = new Map<string, typeof rows>();
+for (const r of rows) {
+  if (r.next.expected < asOf || r.next.expected > horizon) continue;
+  const wk = monday(r.next.expected);
+  weekMap.set(wk, [...(weekMap.get(wk) ?? []), r]);
+}
+const weeks = [...weekMap.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
 ---
 <Base title={title} description={description} path="/calendar/" ogImage="/og/calendar.png" crumbs={crumbs} modified={asOf} jsonLd={[
   { '@type': 'Dataset', name: 'Expected 10-Q and 10-K filing windows', description: answer, url: `${site.url}/calendar/`, dateModified: asOf,
@@ -37,6 +48,22 @@ const crumbs = [{ name: 'Docket', path: '/' }, { name: 'Due dates', path: '/cale
     {later.length > 0 && <p><strong>Later than usual:</strong> {later.map((r, i) => <>{i > 0 && ', '}<a href={companyPath(r.c)}>{r.c.ticker}</a></>)} — period closed and the usual window has passed, but the SEC deadline has not.</p>}
   </div>
 
+
+  {weeks.length > 0 && (
+    <section aria-labelledby="weeks-h">
+      <h2 id="weeks-h" style="font-size:var(--t-lg);margin:1.5rem 0 .5rem">Week by week: expected filing dates, next six weeks</h2>
+      <ul class="weeks">
+        {weeks.map(([wk, list]) => (
+          <li>
+            <span class="wk">Week of {fmtShort(wk)}<br /><span class="muted">{plural(list.length, 'report')}</span></span>
+            <span>{list.map((r) => <span class="tk"><a href={`#${slugTicker(r.c.ticker)}`} class="mono">{r.c.ticker}</a> <span class="muted mono" style="font-size:var(--t-xs)">{r.next.form} ~{fmtShort(r.next.expected)}</span></span>)}</span>
+          </li>
+        ))}
+      </ul>
+      <p style="font-size:var(--t-sm)"><a class="btn btn--ghost" href="/calendar.ics" download="sec-due-dates.ics">Add all deadlines to your calendar (.ics)</a> · or keep only your companies on <a href="/watchlist/">My tickers</a>.</p>
+    </section>
+  )}
+
   <label class="search" style="display:block">
     <span class="smallcaps" style="font-family:var(--mono);font-size:var(--t-xs)">Find a company</span><br />
     <input id="cal-q" type="search" inputmode="search" autocomplete="off" placeholder="Ticker or name, e.g. MSFT" aria-describedby="cal-status" />
@@ -50,7 +77,7 @@ const crumbs = [{ name: 'Docket', path: '/' }, { name: 'Due dates', path: '/cale
       <tbody>
         {rows.map(({ c, next }) => (
           <tr id={slugTicker(c.ticker)} data-q={`${c.ticker} ${nameOf(c)} ${c.name}`.toLowerCase()}>
-            <td><a href={companyPath(c)}>{nameOf(c)}</a> <span class="muted mono">{c.ticker}</span></td>
+            <td><WatchButton ticker={c.ticker} compact /> <a href={companyPath(c)}>{nameOf(c)}</a> <span class="muted mono">{c.ticker}</span></td>
             <td class="mono">{next.form}</td>
             <td class="num">{fmtShort(next.periodEnd)}</td>
             <td class="num">{fmtShort(next.windowStart)}{next.windowEnd !== next.windowStart && `–${fmtShort(next.windowEnd)}`}</td>

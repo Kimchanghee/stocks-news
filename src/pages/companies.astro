@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { site } from '../site.config';
-import { companies, asOf, companyPath, nameOf, snapshot } from '../lib/data';
+import { companies, asOf, companyPath, nameOf, snapshot, isIndexable } from '../lib/data';
 import { fmtDate, addDays, plural } from '../lib/sec';
 import { pickLength, buildDescription } from '../lib/seo';
 
@@ -21,8 +21,8 @@ const description = buildDescription([
 const crumbs = [{ name: 'Docket', path: '/' }, { name: 'Companies', path: '/companies/' }];
 ---
 <Base title={title} description={description} path="/companies/" ogImage="/og/companies.png" crumbs={crumbs} modified={asOf} jsonLd={[
-  { '@type': 'ItemList', name: 'Companies on the Filings Docket', numberOfItems: companies.length,
-    itemListElement: rows.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(companyPath(r.c), site.url).href, name: nameOf(r.c) })) },
+  { '@type': 'ItemList', name: 'Companies on the Filings Docket', numberOfItems: rows.filter((r) => isIndexable(r.c)).length,
+    itemListElement: rows.filter((r) => isIndexable(r.c)).map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(companyPath(r.c), site.url).href, name: nameOf(r.c) })) },
 ]}>
   <section class="caption">
     <div class="caption__kicker">Watchlist · {companies.length} registrants</div>

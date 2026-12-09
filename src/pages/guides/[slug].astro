@@ -2,6 +2,8 @@
 import { getCollection, render } from 'astro:content';
 import ArticleShell from '../../components/ArticleShell.astro';
 import { relatedLinks } from '../../lib/content';
+import { latestOf, companyPath, nameOf, asOf } from '../../lib/data';
+import { fmtShort, fmtDate, plainEnglish, filingDocUrl, stampLabel } from '../../lib/sec';
 
 export async function getStaticPaths() {
   const guides = await getCollection('guides');
@@ -12,7 +14,47 @@ const { Content } = await render(entry);
 const path = `/guides/${entry.id}/`;
 const rel = await relatedLinks(entry.data.related, path);
 const crumbs = [{ name: 'Docket', path: '/' }, { name: 'Guides', path: '/guides/' }, { name: entry.data.h1, path }];
+
+// Cross-links: which form explainer(s) and docket filter this guide is about (slug first, then headline).
+const RULES: { re: RegExp; form: string; show: string; label: string }[] = [
+  { re: /\b8-k\b|item-\d-\d\d|earnings-8-k/i, form: '8-k', show: 'current', label: '8-K current reports' },
+  { re: /\b10-k\b|nt-10-k|annual report/i, form: '10-k', show: 'periodic', label: '10-Q / 10-K reports' },
+  { re: /\b10-q\b|accelerated-filer|smaller-reporting/i, form: '10-q', show: 'periodic', label: '10-Q / 10-K reports' },
+  { re: /13d|13g/i, form: 'schedule-13d-13g', show: 'ownership', label: '13D / 13G ownership filings' },
+  { re: /form-[345]\b|form-144|insider|10b5-1/i, form: 'form-4', show: 'insider', label: 'insider Forms 3/4/5/144' },
+  { re: /proxy|def-14a|pay-versus|executive-compensation/i, form: 'def-14a', show: 'proxy', label: 'proxy filings' },
+  { re: /\bs-1\b|\bipo\b|offering/i, form: 's-1', show: 'offering', label: 'offering filings' },
+];
+const hay = `${entry.id} ${entry.data.h1}`;
+const hits = RULES.filter((r) => r.re.test(hay)).slice(0, 2);
+const forms = await getCollection('forms');
+const formOf = new Map(forms.map((f) => [f.id, f]));
+const cross = hits.map((h) => {
+  const f = formOf.get(h.form);
+  const re = f?.data.match ? new RegExp(f.data.match) : null;
+  return { ...h, title: f?.data.h1 ?? h.form, code: f?.data.form ?? h.form, latest: re ? latestOf((x) => re.test(x), 3) : [] };
+}).filter((x) => formOf.has(x.form));
 ---
 <ArticleShell data={entry.data} path={path} kind="guide" ogImage={`/og/guides/${entry.id}.png`} crumbs={crumbs} relatedLinks={rel}>
   <Content />
+  <section slot="after" aria-labelledby="live-h" class="mywatch" style="margin-top:2.5rem">
+    <h2 id="live-h">On the docket now</h2>
+    {cross.length === 0 ? (
+      <p style="margin:0;font-size:var(--t-sm)">See <a href="/">this week's filings</a> from 100 large U.S. companies, the <a href="/forms/">form explainers</a>, or build a board of your own companies on <a href="/watchlist/">My tickers</a>.</p>
+    ) : (
+      cross.map((x) => (
+        <div style="margin-bottom:.8rem">
+          <p style="margin:.2rem 0;font-size:var(--t-sm)"><strong>{x.code}:</strong> <a href={`/forms/${x.form}/`}>{x.title}</a> · <a href={`/?show=${x.show}#register-h`}>this week's {x.label} on the docket</a></p>
+          {x.latest.length > 0 && (
+            <ul>
+              {x.latest.map(({ c, f }) => (
+                <li><span class="num" style="font-size:var(--t-xs)">{fmtShort(f.filed)}</span> <a href={companyPath(c)}>{nameOf(c)}</a> <span class="mono" style="font-size:var(--t-xs)">{stampLabel(f.form)}</span> — <a href={filingDocUrl(c.cik, f.acc, f.doc)} rel="noopener">{plainEnglish(f)}</a></li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))
+    )}
+    {cross.length > 0 && <p class="muted" style="margin:.3rem 0 0;font-size:var(--t-xs)">Latest filings from SEC EDGAR, snapshot {fmtDate(asOf)}. Follow specific companies on <a href="/watchlist/">My tickers</a>.</p>}
+  </section>
 </ArticleShell>

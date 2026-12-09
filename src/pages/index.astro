@@ -2,8 +2,9 @@
 import Base from '../layouts/Base.astro';
 import AdSlot from '../components/AdSlot.astro';
 import { site } from '../site.config';
-import { docket, upcoming, asOf, isStale, staleDays, snapshot, companyPath, nameOf, itemFrequency } from '../lib/data';
-import { fmtDate, fmtShort, addDays, filingDocUrl, filingIndexUrl, EIGHT_K_ITEMS, stampLabel, plural } from '../lib/sec';
+import { docket, upcoming, asOf, isStale, staleDays, snapshot, companyPath, nameOf, itemFrequency, changedToday } from '../lib/data';
+import WatchButton from '../components/WatchButton.astro';
+import { fmtDate, fmtShort, addDays, filingDocUrl, filingIndexUrl, EIGHT_K_ITEMS, stampLabel, plural, plainEnglish, formGroup, formMeaning } from '../lib/sec';
 import { buildDescription, pickLength } from '../lib/seo';
 
 const DAYS = 7;
@@ -38,6 +39,8 @@ const title = pickLength([
   'SEC Filings This Week, Explained in Plain English',
 ], 50, 60);
 const description = 'A daily docket of SEC EDGAR filings from 100 large U.S. companies: each 8-K, 10-Q, 10-K, proxy and ownership filing explained in plain English, with sources.';
+const today = changedToday(5);
+const todayLabel = today.day === asOf ? `on ${fmtDate(today.day)}` : `on ${fmtDate(today.day)}, the latest filing day in the snapshot`;
 let n = 0;
 ---
 <Base title={title} description={description} path="/" modified={asOf} jsonLd={[
@@ -50,6 +53,28 @@ let n = 0;
     <h1>What did large U.S. companies file with the SEC this week?</h1>
     <div class="caption__meta">Snapshot <time datetime={asOf}>{fmtDate(asOf)}</time><br />Source: SEC EDGAR</div>
     <p class="caption__lede" data-answer>{answer}</p>
+  </section>
+
+
+  <section class="changed" aria-labelledby="changed-h">
+    <h2 id="changed-h">What changed: filings dated {fmtDate(today.day)}</h2>
+    <p style="margin:0;font-size:var(--t-sm)">{plural(today.total, 'filing')} from {plural(today.companies, 'company', 'companies')} {todayLabel}. Counts by form:</p>
+    <ul class="changed__counts">
+      {today.forms.map(([form, k]) => (
+        <li><a href={`/?show=${formGroup(form)}#register-h`} title={formMeaning(form)}>{/^\d/.test(form) ? `Form ${form}` : stampLabel(form)} <strong>{k}</strong></a></li>
+      ))}
+    </ul>
+    {today.notable.length > 0 && (
+      <ol class="changed__list" aria-label="Most notable filings">
+        {today.notable.map(({ c, f }) => (
+          <li>
+            <span><span class={formGroup(f.form) === 'ownership' ? 'stamp stamp--quiet' : 'stamp'} title={f.form}>{stampLabel(f.form)}</span></span>
+            <span><span class="co"><a href={companyPath(c)}>{nameOf(c)}</a> <span class="muted mono">{c.ticker}</span></span> — {plainEnglish(f)}. <a href={filingDocUrl(c.cik, f.acc, f.doc)} rel="noopener">Read filing<span class="sr-only"> {f.form} by {nameOf(c)}</span></a></span>
+          </li>
+        ))}
+      </ol>
+    )}
+    <p class="muted" style="margin:.6rem 0 0;font-size:var(--t-xs)">Ranked by filing type: bankruptcy, restatement, cyber-incident, control-change and deal items first, then earnings and officer changes. Insider Forms 3/4/5 are counted but not ranked. Follow specific companies on <a href="/watchlist/">My tickers</a>.</p>
   </section>
 
   {isStale && (
@@ -67,6 +92,7 @@ let n = 0;
           ))}
         </div>
       </fieldset>
+      <label style="display:inline-flex;align-items:center;gap:.4rem;min-height:44px;font-size:var(--t-sm);cursor:pointer"><input type="checkbox" id="only-mine" style="width:1.05rem;height:1.05rem;accent-color:var(--stamp)" /> Only my tickers <span class="num muted" id="mine-count"></span></label>
       <p class="muted" id="filter-status" role="status" aria-live="polite" style="font-size:var(--t-sm);margin:0 0 .5rem">Showing all {entries.length} entries.</p>
 
       {entries.length === 0 ? (
@@ -84,10 +110,10 @@ let n = 0;
                   n++;
                   const f = e.filings[0];
                   return (
-                    <article class={`entry entry--${e.group}`} data-group={e.group}>
+                    <article class={`entry entry--${e.group}`} data-group={e.group} data-ticker={e.company.ticker}>
                       <span class="entry__no">No. {String(n).padStart(3, '0')}</span>
                       <span><span class={e.group === 'insider' || e.group === 'ownership' ? 'stamp stamp--quiet' : 'stamp'} title={e.form}>{stampLabel(e.form)}</span></span>
-                      <span class="entry__co"><a href={companyPath(e.company)}>{nameOf(e.company)}</a><span class="num">{e.company.ticker} · CIK {e.company.cik}</span></span>
+                      <span class="entry__co"><a href={companyPath(e.company)}>{nameOf(e.company)}</a><span class="num">{e.company.ticker} · CIK {e.company.cik} <WatchButton ticker={e.company.ticker} compact /></span></span>
                       <span class="entry__what">
                         {e.count > 1 ? `${e.count} filings: ${e.plain.charAt(0).toLowerCase() + e.plain.slice(1)}` : e.plain}.
                         <span class="entry__links">
@@ -111,6 +137,12 @@ let n = 0;
     </section>
 
     <aside>
+      <section class="aside-block" aria-labelledby="mine-h">
+        <h2 id="mine-h">My tickers</h2>
+        <p id="mine-empty">Star companies to build a personal filings board, saved only in this browser. <a href="/watchlist/">Pick tickers</a>.</p>
+        <ul id="mine-list" hidden style="padding-left:1.1rem;margin:0 0 .4rem"></ul>
+        <p id="mine-more" hidden><a href="/watchlist/">Open my filings board</a></p>
+      </section>
       <section class="aside-block" aria-labelledby="due-h">
         <h2 id="due-h">Coming due</h2>
         {next.length === 0 ? <p class="empty">No periodic reports are projected in the snapshot window.</p> : (
@@ -149,26 +181,65 @@ let n = 0;
   </div>
 
   <script>
+    import { getWatch } from '../lib/watch';
     const fs = document.getElementById('docket-filter');
     const status = document.getElementById('filter-status');
-    if (fs && status) {
-      fs.addEventListener('change', (ev) => {
-        const t = ev.target as HTMLInputElement;
-        const g = t.value;
-        let shown = 0;
-        document.querySelectorAll<HTMLElement>('.entry').forEach((el) => {
-          const on = g === 'all' || el.dataset.group === g;
-          el.hidden = !on;
-          if (on) shown++;
-        });
-        document.querySelectorAll<HTMLElement>('[data-day]').forEach((day) => {
-          day.hidden = !day.querySelector('.entry:not([hidden])');
-        });
-        const label = t.parentElement?.textContent?.replace(/\d+\s*$/, '').trim() ?? g;
-        status.textContent = shown ? `Showing ${shown} ${g === 'all' ? '' : label + ' '}entries.` : 'No entries of this type in the last seven days.';
-        const w = window as unknown as { gtag?: (...a: unknown[]) => void };
-        w.gtag?.('event', 'tool_used', { tool: 'docket_filter', value: g });
+    const mineBox = document.getElementById('only-mine') as HTMLInputElement | null;
+    const valid = new Set(['all', 'current', 'periodic', 'proxy', 'ownership', 'insider', 'offering', 'other']);
+    function apply(track = false) {
+      const g = (document.querySelector<HTMLInputElement>('#docket-filter input[name="g"]:checked')?.value) ?? 'all';
+      const mine = new Set(getWatch());
+      const onlyMine = !!mineBox?.checked;
+      let shown = 0;
+      document.querySelectorAll<HTMLElement>('.entry').forEach((el) => {
+        const on = (g === 'all' || el.dataset.group === g) && (!onlyMine || mine.has(el.dataset.ticker ?? ''));
+        el.hidden = !on;
+        if (on) shown++;
       });
+      document.querySelectorAll<HTMLElement>('[data-day]').forEach((day) => {
+        day.hidden = !day.querySelector('.entry:not([hidden])');
+      });
+      const input = document.querySelector<HTMLInputElement>(`#docket-filter input[value="${g}"]`);
+      const label = input?.parentElement?.textContent?.replace(/\d+\s*$/, '').trim() ?? g;
+      const scope = onlyMine ? ' for my tickers' : '';
+      if (status) status.textContent = shown ? `Showing ${shown} ${g === 'all' ? '' : label + ' '}entries${scope}.` : (onlyMine && mine.size === 0 ? 'No tickers saved yet. Star companies on My tickers.' : `No entries of this type in the last seven days${scope}.`);
+      if (track) {
+        const w = window as unknown as { gtag?: (...a: unknown[]) => void };
+        w.gtag?.('event', 'tool_used', { tool: 'docket_filter', value: g + (onlyMine ? '+mine' : '') });
+      }
     }
+    fs?.addEventListener('change', () => apply(true));
+    mineBox?.addEventListener('change', () => apply(true));
+    const want = new URLSearchParams(location.search).get('show');
+    if (want && valid.has(want)) {
+      const r = document.querySelector<HTMLInputElement>(`#docket-filter input[value="${want}"]`);
+      if (r && !r.disabled) { r.checked = true; apply(); }
+    }
+    // "My tickers" side block: this week's entries for saved tickers
+    function paintMine() {
+      const mine = getWatch();
+      const list = document.getElementById('mine-list');
+      const empty = document.getElementById('mine-empty');
+      const more = document.getElementById('mine-more');
+      const count = document.getElementById('mine-count');
+      if (!list || !empty || !more) return;
+      list.innerHTML = '';
+      const entries = [...document.querySelectorAll<HTMLElement>('.entry')];
+      let total = 0;
+      for (const t of mine) {
+        const n = entries.filter((e) => e.dataset.ticker === t).length;
+        total += n;
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = `/company/${t.toLowerCase().replace(/[^a-z0-9]+/g, '-')}/`;
+        a.textContent = t;
+        li.append(a, document.createTextNode(` — ${n} ${n === 1 ? 'entry' : 'entries'} this week`));
+        list.append(li);
+      }
+      list.hidden = mine.length === 0; more.hidden = mine.length === 0; empty.hidden = mine.length > 0;
+      if (count) count.textContent = mine.length ? String(total) : '';
+    }
+    paintMine();
+    document.addEventListener('watch:change', () => { paintMine(); apply(); });
   </script>
 </Base>

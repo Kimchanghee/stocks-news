@@ -30,6 +30,7 @@ for (const f of fs.readdirSync(DIST).filter((f) => /^sitemap-.*\.xml$/.test(f) &
 
 const failures = [];
 let checked = 0;
+let quietCompanies = 0;
 for (const f of walk(DIST)) {
   const rel = '/' + path.relative(DIST, f).replace(/\\/g, '/');
   if (rel === '/404.html') continue;
@@ -43,8 +44,16 @@ for (const f of walk(DIST)) {
   if (!desc || desc.length < 150 || desc.length > 160) errs.push(`description length ${desc?.length}: ${desc}`);
   const canonical = attr(html, /<link rel="canonical" href="([^"]+)"/);
   if (canonical !== `${SITE}${p}`) errs.push(`canonical ${canonical} != ${SITE}${p}`);
-  if (/noindex/i.test((html.match(/<meta[^>]+robots[^>]*>/gi) || []).join(' '))) errs.push('noindex present');
-  if (!sitemapUrls.has(`${SITE}${p}`)) errs.push('not in sitemap');
+  const noindex = /noindex/i.test((html.match(/<meta[^>]+robots[^>]*>/gi) || []).join(' '));
+  // 2026-12-09: company records with no own filing in 90 days are intentionally noindex,follow and must stay out of the sitemap.
+  if (noindex && p.startsWith('/company/')) {
+    quietCompanies++;
+    if (!/<meta name="robots" content="noindex, follow"/.test(html)) errs.push('quiet company page must be noindex, follow');
+    if (sitemapUrls.has(`${SITE}${p}`)) errs.push('noindex company page listed in sitemap');
+  } else {
+    if (noindex) errs.push('noindex present');
+    if (!sitemapUrls.has(`${SITE}${p}`)) errs.push('not in sitemap');
+  }
   if (!/<meta property="article:modified_time" content="\d{4}-\d{2}-\d{2}/.test(html)) errs.push('no modified date (sitemap lastmod)');
   const og = attr(html, /<meta property="og:image" content="([^"]+)"/);
   if (!og || !og.startsWith(SITE) || !fs.existsSync(path.join(DIST, decodeURIComponent(new URL(og).pathname)))) errs.push(`og:image file missing ${og}`);
@@ -104,5 +113,5 @@ if (ads !== 'google.com, pub-4490818204529253, DIRECT, f08c47fec0942fa0') failur
 }
 
 for (const f of failures) console.log(`FAIL ${f.page}\n  - ${f.errs.join('\n  - ')}`);
-console.log(`gate: ${checked} pages checked, ${sitemapUrls.size} sitemap URLs, ${failures.length} failing`);
+console.log(`gate: ${checked} pages checked, ${sitemapUrls.size} sitemap URLs, ${quietCompanies} quiet company pages (noindex), ${failures.length} failing`);
 process.exit(failures.length ? 1 : 0);
