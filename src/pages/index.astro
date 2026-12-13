@@ -1,6 +1,5 @@
 ---
 import Base from '../layouts/Base.astro';
-import AdSlot from '../components/AdSlot.astro';
 import { site } from '../site.config';
 import { docket, upcoming, asOf, isStale, staleDays, snapshot, companyPath, nameOf, itemFrequency, changedToday } from '../lib/data';
 import WatchButton from '../components/WatchButton.astro';
@@ -129,7 +128,6 @@ let n = 0;
                   );
                 })}
               </section>
-              {di === 0 && <AdSlot />}
             </>
           ))}
         </div>

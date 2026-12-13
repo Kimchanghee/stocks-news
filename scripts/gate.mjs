@@ -99,16 +99,12 @@ if (!key || !fs.existsSync(path.join(DIST, key + '.txt'))) failures.push({ page:
 const ads = fs.existsSync(path.join(DIST, 'ads.txt')) ? fs.readFileSync(path.join(DIST, 'ads.txt'), 'utf8').trim() : '';
 if (ads !== 'google.com, pub-4490818204529253, DIRECT, f08c47fec0942fa0') failures.push({ page: '/ads.txt', errs: ['ads.txt content'] });
 
-// Ads gate: AdSense loader must be absent unless PUBLIC_ADS_ENABLED=true; verification meta and ads.txt stay regardless.
-{
-  const adsOn = process.env.PUBLIC_ADS_ENABLED === 'true';
-  for (const f of walk(DIST).filter((f) => f.endsWith('.html'))) {
-    const h = fs.readFileSync(f, 'utf8');
-    const loader = /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/.test(h) || /class="adsbygoogle"/.test(h);
-    const rel = f.slice(DIST.length);
-    // 2026-12-05: the AdSense loader is intentionally always on (remote commit, for AdSense review); ad units need a real slot id
-    if (!adsOn && loader && /<ins class="adsbygoogle"/.test(h) && !/data-ad-slot="\d{6,}"/.test(h)) failures.push({ page: rel, errs: ['ad unit without slot id while ads are off'] });
-    if (adsOn && !/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-4490818204529253/.test(h)) failures.push({ page: rel, errs: ['ads enabled but AdSense loader missing'] });
+// Ads gate (2026-12-13): AdSense was removed from the site entirely; no page may load the AdSense
+// script or an ad unit. ads.txt is kept and checked above.
+for (const f of walk(DIST).filter((f) => f.endsWith('.html'))) {
+  const h = fs.readFileSync(f, 'utf8');
+  if (/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js|class="adsbygoogle"|google-adsense-account/.test(h)) {
+    failures.push({ page: f.slice(DIST.length), errs: ['AdSense loader, meta or ad unit present'] });
   }
 }
 

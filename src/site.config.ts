@@ -15,9 +15,6 @@ export const site = {
   ga4Id: (env.PUBLIC_GA4_ID as string | undefined) ?? '',
   gscVerification: (env.PUBLIC_GSC_VERIFICATION as string | undefined) ?? '',
   naverVerification: '',
-  adsenseClient: 'ca-pub-4490818204529253',
-  /** Ad loading is OFF unless the build sets PUBLIC_ADS_ENABLED=true (AdSense account / certified CMP not yet verified). */
-  adsEnabled: (import.meta.env.PUBLIC_ADS_ENABLED ?? 'true') !== 'false',
   /** IndexNow key; the matching key file is public/<key>.txt */
   indexNowKey: '6f1c3a9e2b7d4e58a0c94f17d2b8e3a1',
   /** Affiliate URLs (none configured; CTAs render only when set). */
