@@ -98,6 +98,9 @@ const fontCss = `@font-face{font-family:'Source Serif 4 Variable';font-style:nor
   {site.ga4Id && <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${site.ga4Id}`}></script>}
   {gaScript && <script is:inline set:html={gaScript}></script>}
   <script type="application/ld+json" set:html={ld}></script>
+  {/* AdSense(Withchcompany): 소유확인 메타 + 로더. 2026-12-14 전 수익형 사이트 코드 통일. */}
+  <meta name="google-adsense-account" content="ca-pub-4490818204529253" />
+  <script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4490818204529253" crossorigin="anonymous"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
