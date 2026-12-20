@@ -99,13 +99,17 @@ if (!key || !fs.existsSync(path.join(DIST, key + '.txt'))) failures.push({ page:
 const ads = fs.existsSync(path.join(DIST, 'ads.txt')) ? fs.readFileSync(path.join(DIST, 'ads.txt'), 'utf8').trim() : '';
 if (ads !== 'google.com, pub-4490818204529253, DIRECT, f08c47fec0942fa0') failures.push({ page: '/ads.txt', errs: ['ads.txt content'] });
 
-// Ads gate (2026-12-13): AdSense was removed from the site entirely; no page may load the AdSense
-// script or an ad unit. ads.txt is kept and checked above.
+// Ads gate (2026-12-13 removed AdSense; 2026-12-21 re-allowed): the 2026-12-14 commit put the Withchcompany
+// account meta + loader back for revenue, and this rule blocked every news-writer post from 12-14. AdSense is
+// allowed again, but only for our own publisher id — any other ca-pub id, or a loader without our client id, fails.
+const PUB = 'ca-pub-4490818204529253';
 for (const f of walk(DIST).filter((f) => f.endsWith('.html'))) {
   const h = fs.readFileSync(f, 'utf8');
-  if (/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js|class="adsbygoogle"|google-adsense-account/.test(h)) {
-    failures.push({ page: f.slice(DIST.length), errs: ['AdSense loader, meta or ad unit present'] });
-  }
+  const errs = [];
+  const other = [...new Set(h.match(/ca-pub-\d{10,}/g) || [])].filter((id) => id !== PUB);
+  if (other.length) errs.push(`foreign AdSense publisher id: ${other.join(', ')}`);
+  for (const m of h.match(/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^"']*/g) || []) if (!m.includes('client=' + PUB)) errs.push(`AdSense loader without client=${PUB}`);
+  if (errs.length) failures.push({ page: f.slice(DIST.length), errs });
 }
 
 for (const f of failures) console.log(`FAIL ${f.page}\n  - ${f.errs.join('\n  - ')}`);
